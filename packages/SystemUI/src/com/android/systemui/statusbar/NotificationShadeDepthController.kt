@@ -111,7 +111,7 @@ constructor(
         private const val PUSHBACK_SCALE_FOR_LAUNCHER = 0.05f
 
         private const val PUSHBACK_SCALE_FOR_APP = 0.025f
-        private const val SHADE_BLUR_STEP_PX = 2
+        private const val SHADE_BLUR_STEP_PX = 4
         private const val SHADE_BLUR_SCALE_STEPS = 512f
 
         private const val TAG = "DepthController"
