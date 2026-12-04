@@ -100,6 +100,9 @@ constructor(
         get() = maxBlurRadiusFlow.value
 
     private var lastAppliedBlur = 0
+    private var lastAppliedOpaque = false
+    private var lastAppliedScale = 1.0f
+    private var hasAppliedBlurParams = false
     private var lastTargetViewRootImpl: ViewRootImpl? = null
     private var _transactionApplier = SyncRtSurfaceTransactionApplier(null)
     @VisibleForTesting
@@ -179,10 +182,22 @@ constructor(
         if (viewRootImpl == null || !viewRootImpl.surfaceControl.isValid) {
             return
         }
+        val blurEnabled = shouldBlur(radius)
+        val appliedRadius = if (blurEnabled) radius else 0
+        val appliedScale = if (blurEnabled && shouldScaleWithTransaction()) scale else 1.0f
+        if (
+            hasAppliedBlurParams &&
+                lastTargetViewRootImpl == viewRootImpl &&
+                lastAppliedBlur == appliedRadius &&
+                lastAppliedOpaque == opaque &&
+                lastAppliedScale == appliedScale
+        ) {
+            return
+        }
         updateTransactionApplier(viewRootImpl)
         val builder =
             SyncRtSurfaceTransactionApplier.SurfaceParams.Builder(viewRootImpl.surfaceControl)
-        if (shouldBlur(radius)) {
+        if (blurEnabled) {
             builder.withBackgroundBlurRadius(radius)
             if (shouldScaleWithTransaction()) {
                 builder.withBackgroundBlurScale(scale)
@@ -204,7 +219,12 @@ constructor(
                 earlyWakeupEndNextFrame(builder, APPLY_BLUR_TRACE_NAME)
             }
             lastAppliedBlur = radius
+        } else {
+            lastAppliedBlur = 0
         }
+        lastAppliedOpaque = opaque
+        lastAppliedScale = appliedScale
+        hasAppliedBlurParams = true
         builder.withOpaque(opaque)
         transactionApplier.scheduleApply(builder.build())
     }
