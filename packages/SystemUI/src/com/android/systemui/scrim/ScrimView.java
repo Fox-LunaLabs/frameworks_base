@@ -84,6 +84,7 @@ public class ScrimView extends View {
     private boolean mHasMediaArtApplied = false;
 
     private boolean mIsNotificationScrim = false;
+    private float mCurrentBlurRadius = -1f;
     @Nullable
     private ContentObserver mSettingsObserver;
 
@@ -431,20 +432,34 @@ public class ScrimView extends View {
      */
     public void setBlurRadius(float blurRadius) {
         if (mIsNotificationScrim && !mHasMediaArtApplied) {
-            setRenderEffect(null);
+            if (mCurrentBlurRadius != 0f) {
+                mCurrentBlurRadius = 0f;
+                setRenderEffect(null);
+            }
             return;
         }
-        if (blurRadius > 0) {
-            debugLog("Apply blur RenderEffect to ScrimView " + mScrimName + " for radius "
-                    + blurRadius);
-            setRenderEffect(RenderEffect.createBlurEffect(
-                    blurRadius,
-                    blurRadius,
-                    Shader.TileMode.CLAMP));
-        } else {
-            debugLog("Resetting blur RenderEffect to ScrimView " + mScrimName);
-            setRenderEffect(null);
+        if (blurRadius <= 0f) {
+            if (mCurrentBlurRadius != 0f) {
+                mCurrentBlurRadius = 0f;
+                if (isDebugLoggable) {
+                    Log.d(TAG, "Resetting blur RenderEffect to ScrimView " + mScrimName);
+                }
+                setRenderEffect(null);
+            }
+            return;
         }
+        if (Math.abs(mCurrentBlurRadius - blurRadius) < 0.5f) {
+            return;
+        }
+        mCurrentBlurRadius = blurRadius;
+        if (isDebugLoggable) {
+            Log.d(TAG, "Apply blur RenderEffect to ScrimView " + mScrimName
+                    + " for radius " + blurRadius);
+        }
+        setRenderEffect(RenderEffect.createBlurEffect(
+                blurRadius,
+                blurRadius,
+                Shader.TileMode.CLAMP));
     }
 
     private void debugLog(String logMsg) {
